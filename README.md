@@ -21,12 +21,10 @@ Or build it yourself, with Hyprland's headers installed:
 make
 ```
 
-and load it when Hyprland starts, from `hyprland.lua`:
+and load it from `hyprland.lua`, outside any `hl.on` handler:
 
 ```lua
-hl.on("hyprland.start", function()
-  hl.plugin.load("/path/to/hypr-app-brightness.so")
-end)
+hl.plugin.load("/path/to/hypr-app-brightness.so")
 ```
 
 Build it again after each Hyprland update. A build made for another version refuses to load.
