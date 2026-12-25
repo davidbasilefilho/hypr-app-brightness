@@ -1,0 +1,12 @@
+[repository]
+name = "hypr-app-brightness"
+authors = ["davidbasilefilho"]
+commit_pins = []
+
+[hypr-app-brightness]
+description = "Shows Chromium and Electron apps as bright as the rest of the desktop in HDR"
+authors = ["davidbasilefilho"]
+output = "hypr-app-brightness.so"
+build = [
+    "make all"
+]

@@ -1,0 +1,7 @@
+Checks: >
+  -*,
+  bugprone-*,
+  clang-analyzer-*,
+  clang-diagnostic-*,
+  performance-*,
+  -bugprone-easily-swappable-parameters

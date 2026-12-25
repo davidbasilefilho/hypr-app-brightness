@@ -1,0 +1,24 @@
+[tools]
+hk = "2"
+# clang-format and clang-tidy. The plugin itself builds with the system's g++, as Hyprland does.
+"conda:clang-tools" = "23"
+
+[tasks.build]
+description = "Build the plugin"
+run = "make"
+
+[tasks.lint]
+description = "Lint the plugin"
+run = "make lint"
+
+[tasks.fmt]
+description = "Format the plugin in place"
+run = "clang-format -i main.cpp"
+
+[tasks."fmt:check"]
+description = "Check formatting without writing"
+run = "clang-format --dry-run --Werror main.cpp"
+
+[tasks.hooks]
+description = "Install the git hooks"
+run = "hk install --mise"
