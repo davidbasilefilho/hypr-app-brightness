@@ -1,6 +1,7 @@
 [tools]
 hk = "2"
-# clang-format and clang-tidy. The plugin itself builds with the system's g++, as Hyprland does.
+# mise only takes clang-tidy from clang-tools. The plugin itself builds with the system's g++, as Hyprland does.
+"conda:clang-format" = "23"
 "conda:clang-tools" = "23"
 
 [tasks.build]
