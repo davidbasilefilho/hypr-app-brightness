@@ -31,7 +31,7 @@ hl.plugin.load("/path/to/hypr-app-brightness.so")
 
 Build it again after each Hyprland update. A build made for another version refuses to load.
 
-Apps that were already open pick up the change when you open them again.
+Apps that were already open pick up the change by themselves.
 
 ## Good to know
 

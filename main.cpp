@@ -1,11 +1,16 @@
 #include <algorithm>
 #include <stdexcept>
 
+#include <hyprland/src/desktop/view/WLSurface.hpp>
+#include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/helpers/cm/ColorManagement.hpp>
 #include <hyprland/src/output/Monitor.hpp>
 #include <hyprland/src/plugins/PluginAPI.hpp>
+#include <hyprland/src/protocols/ColorManagement.hpp>
 #include <hyprland/src/protocols/core/Compositor.hpp>
+#include <hyprland/src/protocols/core/Subcompositor.hpp>
 #include <hyprland/src/render/Renderer.hpp>
+#include <hyprland/src/state/MonitorState.hpp>
 
 using namespace NColorManagement;
 
@@ -23,15 +28,35 @@ APICALL EXPORT std::string PLUGIN_API_VERSION() {
     return HYPRLAND_API_VERSION;
 }
 
+// The monitor whose description Hyprland gives to a surface. It has to be the same choice, because a window that is not
+// shown yet or is hidden is on no output, and apps often ask only then.
+static PHLMONITOR preferredMonitor(CWLSurfaceResource* surface) {
+    auto parent = surface->m_self;
+    if (parent->m_role->role() == SURFACE_ROLE_SUBSURFACE) {
+        const auto SUBSURFACE = static_cast<CSubsurfaceRole*>(parent->m_role.get())->m_subsurface.lock();
+        parent                = SUBSURFACE ? SUBSURFACE->t1Parent() : nullptr;
+    }
+
+    if (parent && parent->m_enteredOutputs.size() == 1)
+        return parent->m_enteredOutputs[0].lock();
+
+    const auto WINDOW = surface->m_hlSurface ? Desktop::View::CWindow::fromView(surface->m_hlSurface->view()) : nullptr;
+    if (WINDOW && WINDOW->m_monitor)
+        return WINDOW->m_monitor.lock();
+
+    const auto& monitors = State::monitorState()->monitors();
+    return monitors.size() == 1 ? monitors[0] : nullptr;
+}
+
 // Hyprland draws SDR windows at sdr_max_luminance, but tells apps on an HDR monitor that white is always 203 nits.
 // Chromium draws its pages at the value it is told, so hand it the one the rest of the desktop uses.
 PImageDescription hkGetPreferredImageDescription(CWLSurfaceResource* thisptr) {
     auto description = (*(origGetPreferredImageDescription)g_pPreferredImageDescr->m_original)(thisptr);
 
-    if (!description || description->value().transferFunction != CM_TRANSFER_FUNCTION_ST2084_PQ || thisptr->m_enteredOutputs.size() != 1)
+    if (!description || description->value().transferFunction != CM_TRANSFER_FUNCTION_ST2084_PQ)
         return description;
 
-    const auto PMONITOR = thisptr->m_enteredOutputs[0].lock();
+    const auto PMONITOR = preferredMonitor(thisptr);
 
     if (!PMONITOR || PMONITOR->m_sdrMaxLuminance <= 0)
         return description;
@@ -96,6 +121,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_pPreferredImageDescr = attach("getPreferredImageDescription", "CWLSurfaceResource::", (void*)::hkGetPreferredImageDescription);
     g_pUnmodifiedCopy      = attach("needsUnmodifiedCopy", "CMonitor::", (void*)::hkNeedsUnmodifiedCopy);
     g_pCMSettings          = attach("getCMSettings", "IHyprRenderer::", (void*)::hkGetCMSettings);
+
+    // Apps that were open before the plugin have the old answer. This tells them to ask again.
+    if (PROTO::colorManagement)
+        PROTO::colorManagement->recheckFeedbacks();
 
     return {"hypr-app-brightness", "Shows Chromium and Electron apps as bright as the rest of the desktop in HDR", "davidbasilefilho", "0.1"};
 }
